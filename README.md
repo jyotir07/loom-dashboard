@@ -33,8 +33,9 @@ instrumentation.
 
 ## Status
 
-All four stages are built. `pytest` covers the aggregation layer (30 tests); every route
-has been exercised against seeded, empty, and error-heavy databases.
+All four stages are built. `pytest` covers capture, the aggregation layer, the HTTP routes,
+and the demo generator; every route has been exercised against seeded, empty, and
+error-heavy databases.
 
 | Stage | Scope | State |
 | ----- | ----- | ----- |
@@ -141,8 +142,8 @@ numbers were fake isn't worth much.
 
 ## API
 
-All routes are read-only and accept `?window=1h|24h|7d|30d|all` (default `24h`), matching
-`loom.observability.queries.WINDOWS`.
+These routes are read-only. `/api/snapshot` and the `/api/metrics/*` routes accept
+`?window=1h|24h|7d|30d|all` (default `24h`), matching `loom.observability.queries.WINDOWS`.
 
 | Route | Returns |
 | ----- | ------- |
@@ -215,9 +216,12 @@ traffic.py                 synthetic demo generator + seed/show CLI
 templates/dashboard.html
 static/dashboard.css
 static/dashboard.js
+tests/test_capture.py      logger -> handler -> sink wiring
 tests/test_metrics.py      aggregations vs hand-computed values
+tests/test_app.py          window parsing, clamping, playground validation, demo control
+tests/test_traffic.py      demo generator failure handling
 requirements.txt           pins Loom to ../Loom/dist/*.whl
-.env.example               provider keys, DEMO_MODE, PORT
+.env.example               provider keys, demo and server settings
 obser_db.md                the design doc this implements
 ```
 
@@ -234,5 +238,5 @@ parameterizes a UI sans, and the brief here is a monospace terminal.
 - **No per-call-site changes.** Capture happens entirely through the logging handler, so
   existing `generate()` calls light up the dashboard for free.
 - **No build step.** Vanilla JS and hand-rolled SVG. Clone, `pip install`, run.
-- **Read-only endpoints.** The dashboard observes; it never mutates.
-</content>
+- **Read-only by default.** Every read route only observes. The three routes that act —
+  demo start/stop and the playground — are explicit `POST`s, listed separately above.
