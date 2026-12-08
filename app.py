@@ -66,11 +66,15 @@ def _install_capture(db_path: str) -> SQLiteSink:
     return sink
 
 
+class InvalidWindow(ValueError):
+    pass
+
+
 def _window_seconds() -> int | None:
     """Parse ?window= against Loom's own vocabulary rather than a second one."""
     key = request.args.get("window", DEFAULT_WINDOW)
     if key not in queries.WINDOWS:
-        raise ValueError(key)
+        raise InvalidWindow(key)
     return queries.WINDOWS[key]
 
 
@@ -86,8 +90,8 @@ def create_app(db_path: str | None = None) -> Flask:
     if os.getenv("DEMO_MODE", "0") == "1":
         app.config["DEMO"].start()
 
-    @app.errorhandler(ValueError)
-    def _bad_window(exc: ValueError):
+    @app.errorhandler(InvalidWindow)
+    def _bad_window(exc: InvalidWindow):
         return jsonify({
             "error": f"unknown window {exc}",
             "valid": list(queries.WINDOWS),

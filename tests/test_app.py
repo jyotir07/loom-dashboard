@@ -59,6 +59,18 @@ def test_unknown_window_is_rejected(client, route):
     assert "24h" in body["valid"]
 
 
+def test_unrelated_value_error_is_not_reported_as_bad_window(client, monkeypatch):
+    def broken(sink, **kwargs):
+        raise ValueError("boom")
+
+    monkeypatch.setattr(metrics, "provider_health", broken)
+
+    resp = client.get("/api/metrics/providers")
+
+    assert resp.status_code == 500
+    assert b"unknown window" not in resp.data
+
+
 def test_default_window_is_24h(client):
     resp = client.get("/api/snapshot")
 
