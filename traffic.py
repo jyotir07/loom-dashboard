@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import math
 import random
 import threading
@@ -28,6 +29,10 @@ from typing import Any
 from loom.observability.sink import EventSink, SQLiteSink
 
 DEMO_TAGS = {"source": "demo"}
+
+# Deliberately not under "loom": that logger feeds the sink, and a write
+# failure must not be recorded as a call event.
+log = logging.getLogger(__name__)
 
 # provider, model, USD per 1M input tokens, USD per 1M output tokens, median latency ms.
 # Prices and latencies are representative, not quoted — this is demo data.
@@ -231,6 +236,7 @@ class DemoTraffic:
             except Exception:
                 # A demo generator must never take the app down. Back off and
                 # retry rather than killing the thread on a transient DB lock.
+                log.warning("demo event write failed; retrying in 1s", exc_info=True)
                 self._stop.wait(1.0)
                 continue
             # Exponential gaps: arrivals look like traffic, not a metronome.
